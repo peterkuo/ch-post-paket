@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Swiss Post Size & Rate — offline domestic CH/FL calculator for A-Post / B-Post letters (B5/B4), PostPac Economy / Priority (2kg/10kg/30kg), and bulky goods (Sperrgut).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Swiss Post Size & Rate">
+  <meta property="og:description" content="Instant Swiss Post (Die Post) domestic letter & parcel size classifier and 2025–2026 CHF rate calculator.">
+  <title>Swiss Post Size & Rate</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main data-region="CH">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">Swiss Post Size &amp; Rate</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help &amp; Tariffs" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <strong id="productName" class="product-name">Standard Letter (B5)</strong>
+        <span id="statusPill" class="status-pill" data-status="letter" data-text="status_letter">Letter</span>
+      </div>
+
+      <div class="rate-compare" role="group" aria-label="Delivery speed">
+        <button id="speedEco" type="button" class="rate-box" data-speed="economy" aria-pressed="true">
+          <span id="ecoTitle" class="rate-title">B-Post (Economy)</span>
+          <output id="ecoPrice" class="rate-price" dir="ltr">CHF 1.00</output>
+          <small id="ecoMeta" class="rate-sub">2 working days</small>
+        </button>
+        <button id="speedPri" type="button" class="rate-box" data-speed="priority" aria-pressed="false">
+          <span id="priTitle" class="rate-title">A-Post (Priority)</span>
+          <output id="priPrice" class="rate-price" dir="ltr">CHF 1.20</output>
+          <small id="priMeta" class="rate-sub">Next working day</small>
+        </button>
+      </div>
+
+      <p id="reasonLine" class="reason-line"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="presetsLabel">Quick presets</span>
+        <div class="preset-row" role="group" aria-label="Quick presets">
+          <button type="button" class="preset-btn" data-preset="b5_std" data-text="preset_b5_std">B5 ≤100g</button>
+          <button type="button" class="preset-btn" data-preset="b5_midi" data-text="preset_b5_midi">B5 ≤500g</button>
+          <button type="button" class="preset-btn" data-preset="b4_large" data-text="preset_b4_large">B4 ≤1kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_2" data-text="preset_pac_2">Pac ≤2kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_10" data-text="preset_pac_10">Pac ≤10kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_30" data-preset="preset_pac_30">Pac ≤30kg</button>
+          <button type="button" class="preset-btn" data-preset="sperrgut" data-text="preset_sperrgut">Sperrgut</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="dimsLabel">Dimensions (cm · L × W × H)</span>
+        <div class="dim-grid">
+          <div class="dim-cell">
+            <label for="lenInput" class="sub-label" data-text="lenLabel">Length</label>
+            <div class="stepper">
+              <button id="lenDown" type="button" aria-label="−1 cm">−</button>
+              <input id="lenInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="22">
+              <button id="lenUp" type="button" aria-label="+1 cm">+</button>
+            </div>
+          </div>
+          <div class="dim-cell">
+            <label for="widInput" class="sub-label" data-text="widLabel">Width</label>
+            <div class="stepper">
+              <button id="widDown" type="button" aria-label="−1 cm">−</button>
+              <input id="widInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="16">
+              <button id="widUp" type="button" aria-label="+1 cm">+</button>
+            </div>
+          </div>
+          <div class="dim-cell">
+            <label for="heiInput" class="sub-label" data-text="heiLabel">Height / Thick</label>
+            <div class="stepper">
+              <button id="heiDown" type="button" aria-label="−0.5 cm">−</button>
+              <input id="heiInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="1">
+              <button id="heiUp" type="button" aria-label="+0.5 cm">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="weight-row">
+        <div class="field weight-field">
+          <div class="label-split">
+            <label for="weightInput" class="label" data-text="weightLabel">Weight</label>
+            <div class="unit-switch" role="group" aria-label="Weight unit">
+              <button id="unitG" type="button" class="unit-btn" data-unit="g" aria-pressed="true" data-text="unitG">g</button>
+              <button id="unitKg" type="button" class="unit-btn" data-unit="kg" aria-pressed="false" data-text="unitKg">kg</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="weightDown" type="button" aria-label="Decrease weight">−</button>
+            <input id="weightInput" type="number" inputmode="decimal" min="1" max="100000" step="10" value="80">
+            <button id="weightUp" type="button" aria-label="Increase weight">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggle-grid">
+        <button id="onlineToggle" type="button" class="toggle-btn" aria-pressed="false">
+          <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>
+          <span>
+            <strong data-text="onlineLabelBtn">Online parcel label (−CHF 1.50)</strong>
+            <small data-text="onlineLabelHint">Applies to PostPac &amp; Sperrgut</small>
+          </span>
+        </button>
+        <button id="irregularToggle" type="button" class="toggle-btn" aria-pressed="false">
+          <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>
+          <span>
+            <strong data-text="irregularBtn">Unpacked / cylinder / bulky shape</strong>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card gauge-card">
+      <div class="gauge-head">
+        <h2 class="gauge-title" data-text="gaugeTitle">Size &amp; Tier Check</h2>
+        <span id="sortedDimsText" class="muted num" dir="ltr">22.0 × 16.0 × 1.0 cm</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="sizeSvg" viewBox="0 0 640 166" role="img" aria-label="Package dimension and tier comparison"></svg>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <span data-text="gurtmassLabel">Girth + L (Gurtmass)</span>
+          <strong id="gurtmassVal" class="num" dir="ltr">56.0 / 400 cm</strong>
+        </div>
+        <div class="meta-cell">
+          <span data-text="headroomLabel">Weight headroom</span>
+          <strong id="headroomVal" class="num" dir="ltr">20 g</strong>
+        </div>
+        <div class="meta-cell">
+          <span data-text="tierCapLabel">Tier limit</span>
+          <strong id="tierCapVal" class="num" dir="ltr">100 g</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tariffs</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="tariffTableHeading">2025–2026 Reference Rates (CHF)</h3>
+      <ul class="tariff-list">
+        <li data-text="tariffRow1"></li>
+        <li data-text="tariffRow2"></li>
+        <li data-text="tariffRow3"></li>
+        <li data-text="tariffRow4"></li>
+        <li data-text="tariffRow5"></li>
+      </ul>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Tariff Basis</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ch-post-paket.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-post-paket&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
