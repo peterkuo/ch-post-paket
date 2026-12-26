@@ -36,3 +36,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-post-paket
 ## 免責與法規常數依據
 - 主畫面結果區與「？」說明頁均明示「僅供本機試算參考，非正式法律／稅務／財務意見」。
 - 費率依據：瑞士郵政（Die Post）2025–2026 國內私人寄件標準費率（B5 Standard 1.00/1.20、Midi 1.40/1.70、2–5 cm 厚度加價 +2.00、B4 Grossbrief 2.00/2.50、PostPac 2kg 9.00/10.50・10kg 12.00/13.50・30kg 21.00/22.50、Sperrgut 31.00/32.50、Online 標籤減 CHF 1.50、最大 250 cm／Gurtmass 400 cm／30 kg；並註記 2027/1/1 預告信件調整）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T22:27:17.539Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ch-post-paket（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ch-post-paket/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ch-post-paket --sync --queue` 投遞至 `webApps` 待合批收錄。
