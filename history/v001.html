@@ -1,0 +1,1889 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Swiss Post Size & Rate — offline domestic CH/FL calculator for A-Post / B-Post letters (B5/B4), PostPac Economy / Priority (2kg/10kg/30kg), and bulky goods (Sperrgut).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Swiss Post Size & Rate">
+  <meta property="og:description" content="Instant Swiss Post (Die Post) domestic letter & parcel size classifier and 2025–2026 CHF rate calculator.">
+  <title>Swiss Post Size & Rate</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #222629;
+  --muted: #555c60;
+  --accent: #2c4239;
+  --accent-soft: #e6ede9;
+  --swiss-red: #b82925;
+  --swiss-red-soft: #fbeae9;
+  --warn: #8c5a08;
+  --warn-soft: #fbf2de;
+  --line: #dfddd2;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 46rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--swiss-red-soft);
+  color: var(--swiss-red);
+  border: 1px solid #ecc6c4;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.2rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.product-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="surcharge"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="bulky"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="over"] { background: var(--swiss-red-soft); color: var(--swiss-red) }
+
+.rate-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rate-box {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  padding: 11px 12px;
+  min-height: 76px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+
+.rate-box[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.rate-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.rate-price {
+  font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-sub {
+  font-size: 0.76rem;
+  opacity: 0.8;
+}
+
+.reason-line {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sub-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-btn {
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dim-cell {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 8px 4px;
+  cursor: text;
+}
+
+.label-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unit-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.unit-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.unit-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+  padding: 9px 11px;
+  min-height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.toggle-btn span {
+  display: grid;
+  gap: 1px;
+}
+
+.toggle-btn strong {
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.toggle-btn small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.toggle-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chk-ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chk-ico path { opacity: 0 }
+.toggle-btn[aria-pressed="true"] .chk-ico { stroke: var(--accent) }
+.toggle-btn[aria-pressed="true"] .chk-ico path { opacity: 1 }
+
+.gauge-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gauge-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#sizeSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.meta-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.meta-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.meta-cell strong {
+  font-size: 0.9rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 620px) {
+  .dim-grid { grid-template-columns: 1fr }
+  .toggle-grid { grid-template-columns: 1fr }
+  .meta-grid { grid-template-columns: 1fr }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--soft); overflow-wrap: anywhere; font-weight: 600 }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tariff-list {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main data-region="CH">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">Swiss Post Size &amp; Rate</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help &amp; Tariffs" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <strong id="productName" class="product-name">Standard Letter (B5)</strong>
+        <span id="statusPill" class="status-pill" data-status="letter" data-text="status_letter">Letter</span>
+      </div>
+
+      <div class="rate-compare" role="group" aria-label="Delivery speed">
+        <button id="speedEco" type="button" class="rate-box" data-speed="economy" aria-pressed="true">
+          <span id="ecoTitle" class="rate-title">B-Post (Economy)</span>
+          <output id="ecoPrice" class="rate-price" dir="ltr">CHF 1.00</output>
+          <small id="ecoMeta" class="rate-sub">2 working days</small>
+        </button>
+        <button id="speedPri" type="button" class="rate-box" data-speed="priority" aria-pressed="false">
+          <span id="priTitle" class="rate-title">A-Post (Priority)</span>
+          <output id="priPrice" class="rate-price" dir="ltr">CHF 1.20</output>
+          <small id="priMeta" class="rate-sub">Next working day</small>
+        </button>
+      </div>
+
+      <p id="reasonLine" class="reason-line"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="presetsLabel">Quick presets</span>
+        <div class="preset-row" role="group" aria-label="Quick presets">
+          <button type="button" class="preset-btn" data-preset="b5_std" data-text="preset_b5_std">B5 ≤100g</button>
+          <button type="button" class="preset-btn" data-preset="b5_midi" data-text="preset_b5_midi">B5 ≤500g</button>
+          <button type="button" class="preset-btn" data-preset="b4_large" data-text="preset_b4_large">B4 ≤1kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_2" data-text="preset_pac_2">Pac ≤2kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_10" data-text="preset_pac_10">Pac ≤10kg</button>
+          <button type="button" class="preset-btn" data-preset="pac_30" data-preset="preset_pac_30">Pac ≤30kg</button>
+          <button type="button" class="preset-btn" data-preset="sperrgut" data-text="preset_sperrgut">Sperrgut</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="dimsLabel">Dimensions (cm · L × W × H)</span>
+        <div class="dim-grid">
+          <div class="dim-cell">
+            <label for="lenInput" class="sub-label" data-text="lenLabel">Length</label>
+            <div class="stepper">
+              <button id="lenDown" type="button" aria-label="−1 cm">−</button>
+              <input id="lenInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="22">
+              <button id="lenUp" type="button" aria-label="+1 cm">+</button>
+            </div>
+          </div>
+          <div class="dim-cell">
+            <label for="widInput" class="sub-label" data-text="widLabel">Width</label>
+            <div class="stepper">
+              <button id="widDown" type="button" aria-label="−1 cm">−</button>
+              <input id="widInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="16">
+              <button id="widUp" type="button" aria-label="+1 cm">+</button>
+            </div>
+          </div>
+          <div class="dim-cell">
+            <label for="heiInput" class="sub-label" data-text="heiLabel">Height / Thick</label>
+            <div class="stepper">
+              <button id="heiDown" type="button" aria-label="−0.5 cm">−</button>
+              <input id="heiInput" type="number" inputmode="decimal" min="0.1" max="500" step="0.5" value="1">
+              <button id="heiUp" type="button" aria-label="+0.5 cm">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="weight-row">
+        <div class="field weight-field">
+          <div class="label-split">
+            <label for="weightInput" class="label" data-text="weightLabel">Weight</label>
+            <div class="unit-switch" role="group" aria-label="Weight unit">
+              <button id="unitG" type="button" class="unit-btn" data-unit="g" aria-pressed="true" data-text="unitG">g</button>
+              <button id="unitKg" type="button" class="unit-btn" data-unit="kg" aria-pressed="false" data-text="unitKg">kg</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <button id="weightDown" type="button" aria-label="Decrease weight">−</button>
+            <input id="weightInput" type="number" inputmode="decimal" min="1" max="100000" step="10" value="80">
+            <button id="weightUp" type="button" aria-label="Increase weight">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggle-grid">
+        <button id="onlineToggle" type="button" class="toggle-btn" aria-pressed="false">
+          <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>
+          <span>
+            <strong data-text="onlineLabelBtn">Online parcel label (−CHF 1.50)</strong>
+            <small data-text="onlineLabelHint">Applies to PostPac &amp; Sperrgut</small>
+          </span>
+        </button>
+        <button id="irregularToggle" type="button" class="toggle-btn" aria-pressed="false">
+          <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>
+          <span>
+            <strong data-text="irregularBtn">Unpacked / cylinder / bulky shape</strong>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card gauge-card">
+      <div class="gauge-head">
+        <h2 class="gauge-title" data-text="gaugeTitle">Size &amp; Tier Check</h2>
+        <span id="sortedDimsText" class="muted num" dir="ltr">22.0 × 16.0 × 1.0 cm</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="sizeSvg" viewBox="0 0 640 166" role="img" aria-label="Package dimension and tier comparison"></svg>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <span data-text="gurtmassLabel">Girth + L (Gurtmass)</span>
+          <strong id="gurtmassVal" class="num" dir="ltr">56.0 / 400 cm</strong>
+        </div>
+        <div class="meta-cell">
+          <span data-text="headroomLabel">Weight headroom</span>
+          <strong id="headroomVal" class="num" dir="ltr">20 g</strong>
+        </div>
+        <div class="meta-cell">
+          <span data-text="tierCapLabel">Tier limit</span>
+          <strong id="tierCapVal" class="num" dir="ltr">100 g</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tariffs</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="tariffTableHeading">2025–2026 Reference Rates (CHF)</h3>
+      <ul class="tariff-list">
+        <li data-text="tariffRow1"></li>
+        <li data-text="tariffRow2"></li>
+        <li data-text="tariffRow3"></li>
+        <li data-text="tariffRow4"></li>
+        <li data-text="tariffRow5"></li>
+      </ul>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Tariff Basis</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-post-paket&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class hard-region CH app: supports German (de) + English (en), fallback to English.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Swiss Post Size & Rate",
+    "regionBadge": "CH Only",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tariffs",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+
+    "status_letter": "Letter",
+    "status_surcharge": "Letter +2 CHF",
+    "status_parcel": "PostPac",
+    "status_bulky": "Bulky (Sperrgut)",
+    "status_over": "Over Limit",
+
+    "prod_standard_b5": "Standard Letter (B5)",
+    "prod_midi_b5": "Midi Letter (B5)",
+    "prod_standard_b5_thick": "Standard B5 + Thickness Surcharge",
+    "prod_midi_b5_thick": "Midi B5 + Thickness Surcharge",
+    "prod_gross_b4": "Large Letter (B4)",
+    "prod_postpac_2": "PostPac (up to 2 kg)",
+    "prod_postpac_10": "PostPac (up to 10 kg)",
+    "prod_postpac_30": "PostPac (up to 30 kg)",
+    "prod_sperrgut": "Bulky Goods (Sperrgut)",
+    "prod_over_limit": "Exceeds Domestic Parcel Limits",
+
+    "ecoLabelLetter": "B-Post (Economy)",
+    "priLabelLetter": "A-Post (Priority)",
+    "ecoLabelParcel": "PostPac Economy",
+    "priLabelParcel": "PostPac Priority",
+    "ecoSpeed": "2 working days",
+    "priSpeed": "Next working day",
+    "ecoSpeedBulky": "2 working days · No My Post 24",
+    "priSpeedBulky": "Next working day · No My Post 24",
+    "unavailableRate": "—",
+
+    "presetsLabel": "Quick presets",
+    "preset_b5_std": "B5 ≤100g",
+    "preset_b5_midi": "B5 ≤500g",
+    "preset_b4_large": "B4 ≤1kg",
+    "preset_pac_2": "Pac ≤2kg",
+    "preset_pac_10": "Pac ≤10kg",
+    "preset_pac_30": "Pac ≤30kg",
+    "preset_sperrgut": "Sperrgut",
+
+    "dimsLabel": "Dimensions (cm · L × W × H)",
+    "lenLabel": "Length",
+    "widLabel": "Width",
+    "heiLabel": "Height / Thick",
+    "weightLabel": "Weight",
+    "unitG": "g",
+    "unitKg": "kg",
+    "onlineLabelBtn": "Online parcel label (−CHF 1.50)",
+    "onlineLabelHint": "Applies to PostPac & Sperrgut",
+    "irregularBtn": "Unpacked / cylinder / bulky shape",
+
+    "gaugeTitle": "Size & Tier Check",
+    "sortedLabel": "Sorted L × W × H",
+    "gurtmassLabel": "Girth + L (Gurtmass)",
+    "headroomLabel": "Weight headroom",
+    "tierCapLabel": "Tier limit",
+
+    "copySummary": "Copy summary",
+    "copied": "Summary copied.",
+    "reset": "Reset",
+    "resetDone": "Reset to B5 standard letter.",
+    "undo": "Undo",
+
+    "reason_b5_fit": "Fits B5 (max 25 × 17.6 × 2 cm). Next tier: > 100 g or > 2 cm.",
+    "reason_midi_fit": "Fits B5 Midi (max 25 × 17.6 × 2 cm, 101–500 g).",
+    "reason_b4_fit": "Fits B4 Large Letter (max 35.3 × 25 × 2 cm, up to 1 kg).",
+    "reason_b5_thickness": "Thickness > 2 cm (up to 5 cm) on B5 adds +CHF 2.00 format surcharge.",
+    "reason_b5_over_5cm": "Thickness > 5 cm exceeds letter limit — ships as PostPac parcel.",
+    "reason_b4_over_2cm": "Thickness > 2 cm on B4 footprint requires PostPac parcel (no letter tier).",
+    "reason_letter_over_1kg": "Weight > 1 kg exceeds letter limit — ships as PostPac parcel.",
+    "reason_parcel_fit": "Within standard PostPac box limit (max 100 × 60 × 60 cm, 30 kg).",
+    "reason_bulky_prefix": "Classified as Sperrgut: ",
+    "reason_irregular_shape": "irregular / unpackaged shape",
+    "reason_length_over_100": "longest side > 100 cm",
+    "reason_width_over_60": "second side > 60 cm",
+    "reason_bulky_extra": " (+CHF {diff} vs standard {tier} parcel).",
+    "reason_over_prefix": "Exceeds Post CH max limits: ",
+    "reason_length_over_250": "length > 250 cm",
+    "reason_gurtmass_over_400": "Gurtmass > 400 cm",
+    "reason_weight_over_30kg": "weight > 30 kg",
+    "reason_online_saved": " Online label discount (−CHF 1.50) applied.",
+
+    "disclaimerShort": "Local estimate only — not official legal, tax, or postal advice. Based on Swiss Post (Die Post) 2025–2026 domestic CH/FL private-customer tariffs.",
+    "regionHeading": "Applicable Region & 2025–2026 Tariff Basis",
+    "regionNotice": "Strictly for domestic shipments within Switzerland and Liechtenstein (CH / FL). All calculations run locally in your browser with zero uploads. Disclaimer: Local reference estimate only, not official legal or postal advice. Constants follow Die Post 2025–2026 private-customer tariffs (note: Swiss Post announced letter tariff revisions starting Jan 1, 2027).",
+    "tariffTableHeading": "2025–2026 Reference Rates (CHF)",
+    "tariffRow1": "Standard B5 (≤100 g, ≤2 cm): B-Post 1.00 / A-Post 1.20",
+    "tariffRow2": "Midi B5 (101–500 g, ≤2 cm): B-Post 1.40 / A-Post 1.70 (+2.00 if 2–5 cm)",
+    "tariffRow3": "Large B4 (≤1 kg, ≤2 cm): B-Post 2.00 / A-Post 2.50",
+    "tariffRow4": "PostPac (≤100×60×60 cm): 2 kg 9.00/10.50 · 10 kg 12.00/13.50 · 30 kg 21.00/22.50",
+    "tariffRow5": "Sperrgut (≤250 cm, Gurtmass ≤400 cm, ≤30 kg): Eco 31.00 / Prio 32.50 (Online −1.50)"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Post CH Format & Porto",
+    "regionBadge": "Nur CH",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffnet eine feste Version in einem neuen Tab mit eigenen Einstellungen oder lädt die HTML-Datei herunter. Die aktuelle App bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Mit dem Internet verbinden und den Verlauf erneut öffnen.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe & Tarife",
+    "close": "Schliessen",
+    "installApple": "In Safari auf «Teilen» → «Zum Home-Bildschirm» → «Hinzufügen» tippen.",
+    "installAndroid": "In Chrome das Menü ⋮ öffnen und «Installieren» oder «Zum Startbildschirm hinzufügen» wählen.",
+    "download": "Offline-HTML herunterladen",
+    "browserUpdates": "Ihr Browser prüft beim Öffnen dieser Seite automatisch auf Updates.",
+    "updates": "Tippen Sie für Updates der installierten App auf «Auf Updates prüfen und installieren». Sie gelten beim nächsten Öffnen.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML-Datei. Aktualisiert keine installierte App.",
+    "fixedVersion": "Diese HTML-Datei aktualisiert sich auch online nicht selbst. Für neue Versionen bitte erneut herunterladen.",
+    "author": "TaiOne klingt wie Taiwan. Wenn Ihnen diese kleinen Werkzeuge den Alltag erleichtern, rückt Taiwan Ihnen vielleicht ein Stück näher.",
+    "feedback": "Problem / Wunsch / Feedback melden",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "share": "Teilen",
+    "shareCopied": "Link kopiert.",
+    "shareFailed": "Link konnte nicht geteilt oder kopiert werden.",
+    "checkUpdate": "Auf Updates prüfen und installieren",
+    "checking": "Prüfung läuft…",
+    "latest": "Bereits auf dem neuesten Stand.",
+    "updated": "Update gespeichert. Gilt beim nächsten Öffnen.",
+    "updateFailed": "Update fehlgeschlagen. Online erneut versuchen.",
+
+    "status_letter": "Brief",
+    "status_surcharge": "Brief +2 CHF",
+    "status_parcel": "PostPac",
+    "status_bulky": "Sperrgut",
+    "status_over": "Über Limit",
+
+    "prod_standard_b5": "Standardbrief (B5)",
+    "prod_midi_b5": "Midibrief (B5)",
+    "prod_standard_b5_thick": "Standardbrief B5 + Formatzuschlag",
+    "prod_midi_b5_thick": "Midibrief B5 + Formatzuschlag",
+    "prod_gross_b4": "Grossbrief (B4)",
+    "prod_postpac_2": "PostPac (bis 2 kg)",
+    "prod_postpac_10": "PostPac (bis 10 kg)",
+    "prod_postpac_30": "PostPac (bis 30 kg)",
+    "prod_sperrgut": "Sperrgut Inland",
+    "prod_over_limit": "Überschreitet Paket-Höchstmasse",
+
+    "ecoLabelLetter": "B-Post (Economy)",
+    "priLabelLetter": "A-Post (Priority)",
+    "ecoLabelParcel": "PostPac Economy",
+    "priLabelParcel": "PostPac Priority",
+    "ecoSpeed": "2 Werktage",
+    "priSpeed": "Nächster Werktag",
+    "ecoSpeedBulky": "2 Werktage · Kein My Post 24",
+    "priSpeedBulky": "Nächster Werktag · Kein My Post 24",
+    "unavailableRate": "—",
+
+    "presetsLabel": "Schnellwahl",
+    "preset_b5_std": "B5 ≤100g",
+    "preset_b5_midi": "B5 ≤500g",
+    "preset_b4_large": "B4 ≤1kg",
+    "preset_pac_2": "Paket ≤2kg",
+    "preset_pac_10": "Paket ≤10kg",
+    "preset_pac_30": "Paket ≤30kg",
+    "preset_sperrgut": "Sperrgut",
+
+    "dimsLabel": "Masse (cm · L × B × H)",
+    "lenLabel": "Länge",
+    "widLabel": "Breite",
+    "heiLabel": "Höhe / Dicke",
+    "weightLabel": "Gewicht",
+    "unitG": "g",
+    "unitKg": "kg",
+    "onlineLabelBtn": "Online-Paketmarke (−CHF 1.50)",
+    "onlineLabelHint": "Gilt für PostPac & Sperrgut",
+    "irregularBtn": "Unverpackt / Rolle / Sperrgutform",
+
+    "gaugeTitle": "Masse & Gewichtsstufe",
+    "sortedLabel": "Sortiert L × B × H",
+    "gurtmassLabel": "Gurtmass (L+2B+2H)",
+    "headroomLabel": "Gewichtsreserve",
+    "tierCapLabel": "Stufenlimit",
+
+    "copySummary": "Übersicht kopieren",
+    "copied": "Übersicht kopiert.",
+    "reset": "Zurücksetzen",
+    "resetDone": "Auf Standardbrief B5 zurückgesetzt.",
+    "undo": "Rückgängig",
+
+    "reason_b5_fit": "Passt in B5 (max. 25 × 17.6 × 2 cm). Nächste Stufe: > 100 g oder > 2 cm.",
+    "reason_midi_fit": "Passt in B5 Midibrief (max. 25 × 17.6 × 2 cm, 101–500 g).",
+    "reason_b4_fit": "Passt in B4 Grossbrief (max. 35.3 × 25 × 2 cm, bis 1 kg).",
+    "reason_b5_thickness": "Dicke > 2 cm (bis 5 cm) im Format B5: +CHF 2.00 Formatzuschlag.",
+    "reason_b5_over_5cm": "Dicke > 5 cm überschreitet Brieflimite — Versand als PostPac.",
+    "reason_b4_over_2cm": "Dicke > 2 cm im Format B4 erfordert ein PostPac-Paket.",
+    "reason_letter_over_1kg": "Gewicht > 1 kg überschreitet Brieflimite — Versand als PostPac.",
+    "reason_parcel_fit": "Innerhalb der Standard-Paketmasse (max. 100 × 60 × 60 cm, 30 kg).",
+    "reason_bulky_prefix": "Als Sperrgut eingestuft: ",
+    "reason_irregular_shape": "unregelmässige / unverpackte Form",
+    "reason_length_over_100": "längste Seite > 100 cm",
+    "reason_width_over_60": "zweite Seite > 60 cm",
+    "reason_bulky_extra": " (+CHF {diff} gegenüber Standardpaket {tier}).",
+    "reason_over_prefix": "Überschreitet Post-CH-Höchstmasse: ",
+    "reason_length_over_250": "Länge > 250 cm",
+    "reason_gurtmass_over_400": "Gurtmass > 400 cm",
+    "reason_weight_over_30kg": "Gewicht > 30 kg",
+    "reason_online_saved": " Onlinerabatt (−CHF 1.50) berücksichtigt.",
+
+    "disclaimerShort": "Nur lokale Richtwert-Berechnung — keine offizielle Rechts-, Steuer- oder Postauskunft. Basis: Die Post Inlandtarife CH/FL 2025–2026 für Privatkunden.",
+    "regionHeading": "Geltungsbereich & Tarifbasis 2025–2026",
+    "regionNotice": "Ausschliesslich für den Inlandversand in der Schweiz und im Fürstentum Liechtenstein (CH / FL). Alle Berechnungen erfolgen lokal im Browser ohne Datenübertragung. Haftungsausschluss: Nur unverbindlicher Richtwert, keine offizielle Rechts- oder Postberatung. Tarifstand: Die Post 2025–2026 für Privatkunden (Hinweis: per 1.1.2027 geplante Brief-Tarifanpassung).",
+    "tariffTableHeading": "Referenztarife 2025–2026 (CHF)",
+    "tariffRow1": "Standardbrief B5 (≤100 g, ≤2 cm): B-Post 1.00 / A-Post 1.20",
+    "tariffRow2": "Midibrief B5 (101–500 g, ≤2 cm): B-Post 1.40 / A-Post 1.70 (+2.00 bei 2–5 cm)",
+    "tariffRow3": "Grossbrief B4 (≤1 kg, ≤2 cm): B-Post 2.00 / A-Post 2.50",
+    "tariffRow4": "PostPac (≤100×60×60 cm): 2 kg 9.00/10.50 · 10 kg 12.00/13.50 · 30 kg 21.00/22.50",
+    "tariffRow5": "Sperrgut (≤250 cm, Gurtmass ≤400 cm, ≤30 kg): Eco 31.00 / Prio 32.50 (Online −1.50)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return null;
+  const clean = tag.toLowerCase();
+  if (clean.startsWith('de')) return 'de';
+  if (clean.startsWith('en')) return 'en';
+  return null;
+}
+
+function detectLanguage(list, single) {
+  const first = list?.[0] ?? single;
+  return matchLanguage(first) || 'en';
+}
+
+if (typeof module === 'object' && module.exports) module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SwissPostCalc = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const EPS = 1e-6;
+
+  // Official Swiss Post (Die Post) domestic private-customer tariffs (2025–2026)
+  const LIMITS = Object.freeze({
+    b5: Object.freeze({ length: 25.0, width: 17.6, thickStd: 2.0, thickMax: 5.0, weightStd: 100, weightMidi: 500 }),
+    b4: Object.freeze({ length: 35.3, width: 25.0, thickMax: 2.0, weightMax: 1000 }),
+    parcel: Object.freeze({ length: 100.0, width: 60.0, height: 60.0, weightMax: 30000 }),
+    sperrgut: Object.freeze({ length: 250.0, girthMax: 400.0, weightMax: 30000 })
+  });
+
+  const RATES = Object.freeze({
+    standard_b5: Object.freeze({ economy: 1.00, priority: 1.20 }),
+    midi_b5: Object.freeze({ economy: 1.40, priority: 1.70 }),
+    gross_b4: Object.freeze({ economy: 2.00, priority: 2.50 }),
+    letter_thick_surcharge: 2.00,
+    postpac_2: Object.freeze({ economy: 9.00, priority: 10.50, maxG: 2000 }),
+    postpac_10: Object.freeze({ economy: 12.00, priority: 13.50, maxG: 10000 }),
+    postpac_30: Object.freeze({ economy: 21.00, priority: 22.50, maxG: 30000 }),
+    sperrgut: Object.freeze({ economy: 31.00, priority: 32.50, maxG: 30000 }),
+    online_discount: 1.50
+  });
+
+  const PRESETS = Object.freeze({
+    b5_std: Object.freeze({ lengthCm: 22, widthCm: 16, heightCm: 1.0, weightG: 80, irregular: false }),
+    b5_midi: Object.freeze({ lengthCm: 24, widthCm: 17, heightCm: 1.5, weightG: 350, irregular: false }),
+    b4_large: Object.freeze({ lengthCm: 32, widthCm: 23, heightCm: 1.5, weightG: 650, irregular: false }),
+    pac_2: Object.freeze({ lengthCm: 35, widthCm: 25, heightCm: 12, weightG: 1500, irregular: false }),
+    pac_10: Object.freeze({ lengthCm: 55, widthCm: 38, heightCm: 28, weightG: 6000, irregular: false }),
+    pac_30: Object.freeze({ lengthCm: 80, widthCm: 50, heightCm: 40, weightG: 18000, irregular: false }),
+    sperrgut: Object.freeze({ lengthCm: 120, widthCm: 35, heightCm: 25, weightG: 8000, irregular: false })
+  });
+
+  function clamp(num, min, max, fallback) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function normalizeInput(raw = {}) {
+    return {
+      lengthCm: round2(clamp(raw.lengthCm, 0.1, 500, 22)),
+      widthCm: round2(clamp(raw.widthCm, 0.1, 500, 16)),
+      heightCm: round2(clamp(raw.heightCm, 0.1, 500, 1.0)),
+      weightG: Math.round(clamp(raw.weightG, 1, 100000, 80)),
+      speed: raw.speed === 'priority' ? 'priority' : 'economy',
+      onlineLabel: Boolean(raw.onlineLabel),
+      irregular: Boolean(raw.irregular)
+    };
+  }
+
+  function standardParcelTierForWeight(weightG) {
+    if (weightG <= RATES.postpac_2.maxG) return { tierId: 'postpac_2', rates: RATES.postpac_2 };
+    if (weightG <= RATES.postpac_10.maxG) return { tierId: 'postpac_10', rates: RATES.postpac_10 };
+    return { tierId: 'postpac_30', rates: RATES.postpac_30 };
+  }
+
+  function evaluateShipment(raw = {}) {
+    const input = normalizeInput(raw);
+    const dims = [input.lengthCm, input.widthCm, input.heightCm].sort((a, b) => b - a);
+    const [d1, d2, d3] = dims; // d1 >= d2 >= d3
+    const gurtmassCm = round2(d1 + 2 * (d2 + d3));
+    const w = input.weightG;
+
+    // 1. Over Swiss Post domestic maximum limits (> 250 cm, Gurtmass > 400 cm, or > 30 kg)
+    const overReasons = [];
+    if (d1 > LIMITS.sperrgut.length + EPS) overReasons.push('length_over_250');
+    if (gurtmassCm > LIMITS.sperrgut.girthMax + EPS) overReasons.push('gurtmass_over_400');
+    if (w > LIMITS.sperrgut.weightMax) overReasons.push('weight_over_30kg');
+
+    if (overReasons.length > 0) {
+      return {
+        input,
+        sortedDims: dims,
+        gurtmassCm,
+        productId: 'over_limit',
+        category: 'over_limit',
+        status: 'over',
+        economyBase: null,
+        priorityBase: null,
+        economyFinal: null,
+        priorityFinal: null,
+        selectedPrice: null,
+        onlineEligible: false,
+        onlineDiscountApplied: 0,
+        thicknessSurcharge: 0,
+        bulkyReasons: [],
+        overReasons,
+        jumpReason: null,
+        equivalentParcelDiff: null,
+        tierWeightCapG: LIMITS.sperrgut.weightMax,
+        weightHeadroomG: LIMITS.sperrgut.weightMax - w
+      };
+    }
+
+    // 2. Letter eligibility checks (non-irregular only)
+    const fitsB5Footprint = !input.irregular && d1 <= LIMITS.b5.length + EPS && d2 <= LIMITS.b5.width + EPS;
+    const fitsB4Footprint = !input.irregular && d1 <= LIMITS.b4.length + EPS && d2 <= LIMITS.b4.width + EPS;
+
+    // 2a. B5 Standard / Midi (<= 2 cm thick, <= 500 g)
+    if (fitsB5Footprint && d3 <= LIMITS.b5.thickStd + EPS && w <= LIMITS.b5.weightMidi) {
+      const isStd = w <= LIMITS.b5.weightStd;
+      const productId = isStd ? 'standard_b5' : 'midi_b5';
+      const base = RATES[productId];
+      const cap = isStd ? LIMITS.b5.weightStd : LIMITS.b5.weightMidi;
+      return {
+        input,
+        sortedDims: dims,
+        gurtmassCm,
+        productId,
+        category: 'letter',
+        status: 'letter',
+        economyBase: base.economy,
+        priorityBase: base.priority,
+        economyFinal: base.economy,
+        priorityFinal: base.priority,
+        selectedPrice: base[input.speed],
+        onlineEligible: false,
+        onlineDiscountApplied: 0,
+        thicknessSurcharge: 0,
+        bulkyReasons: [],
+        overReasons: [],
+        jumpReason: null,
+        equivalentParcelDiff: null,
+        tierWeightCapG: cap,
+        weightHeadroomG: cap - w
+      };
+    }
+
+    // 2b. B5 with thickness surcharge (2.0 < d3 <= 5.0 cm, <= 500 g)
+    if (fitsB5Footprint && d3 > LIMITS.b5.thickStd + EPS && d3 <= LIMITS.b5.thickMax + EPS && w <= LIMITS.b5.weightMidi) {
+      const isStd = w <= LIMITS.b5.weightStd;
+      const base = isStd ? RATES.standard_b5 : RATES.midi_b5;
+      const sur = RATES.letter_thick_surcharge;
+      const eco = round2(base.economy + sur);
+      const pri = round2(base.priority + sur);
+      const cap = isStd ? LIMITS.b5.weightStd : LIMITS.b5.weightMidi;
+      return {
+        input,
+        sortedDims: dims,
+        gurtmassCm,
+        productId: isStd ? 'standard_b5_thick' : 'midi_b5_thick',
+        category: 'letter_surcharge',
+        status: 'surcharge',
+        economyBase: eco,
+        priorityBase: pri,
+        economyFinal: eco,
+        priorityFinal: pri,
+        selectedPrice: input.speed === 'priority' ? pri : eco,
+        onlineEligible: false,
+        onlineDiscountApplied: 0,
+        thicknessSurcharge: sur,
+        bulkyReasons: [],
+        overReasons: [],
+        jumpReason: 'b5_thickness',
+        equivalentParcelDiff: null,
+        tierWeightCapG: cap,
+        weightHeadroomG: cap - w
+      };
+    }
+
+    // 2c. B4 Grossbrief (<= 35.3 x 25 x 2 cm, <= 1000 g)
+    if (fitsB4Footprint && d3 <= LIMITS.b4.thickMax + EPS && w <= LIMITS.b4.weightMax) {
+      const base = RATES.gross_b4;
+      return {
+        input,
+        sortedDims: dims,
+        gurtmassCm,
+        productId: 'gross_b4',
+        category: 'letter',
+        status: 'letter',
+        economyBase: base.economy,
+        priorityBase: base.priority,
+        economyFinal: base.economy,
+        priorityFinal: base.priority,
+        selectedPrice: base[input.speed],
+        onlineEligible: false,
+        onlineDiscountApplied: 0,
+        thicknessSurcharge: 0,
+        bulkyReasons: [],
+        overReasons: [],
+        jumpReason: null,
+        equivalentParcelDiff: null,
+        tierWeightCapG: LIMITS.b4.weightMax,
+        weightHeadroomG: LIMITS.b4.weightMax - w
+      };
+    }
+
+    // 3. Sperrgut (Bulky goods) check: irregular OR d1 > 100 cm OR d2 > 60 cm
+    const bulkyReasons = [];
+    if (input.irregular) bulkyReasons.push('irregular_shape');
+    if (d1 > LIMITS.parcel.length + EPS) bulkyReasons.push('length_over_100');
+    if (d2 > LIMITS.parcel.width + EPS) bulkyReasons.push('width_over_60');
+
+    const discount = input.onlineLabel ? RATES.online_discount : 0;
+
+    if (bulkyReasons.length > 0) {
+      const ecoBase = RATES.sperrgut.economy;
+      const priBase = RATES.sperrgut.priority;
+      const ecoFinal = round2(ecoBase - discount);
+      const priFinal = round2(priBase - discount);
+      const stdTier = standardParcelTierForWeight(w);
+      const diff = round2(ecoBase - stdTier.rates.economy);
+      return {
+        input,
+        sortedDims: dims,
+        gurtmassCm,
+        productId: 'sperrgut',
+        category: 'bulky',
+        status: 'bulky',
+        economyBase: ecoBase,
+        priorityBase: priBase,
+        economyFinal: ecoFinal,
+        priorityFinal: priFinal,
+        selectedPrice: input.speed === 'priority' ? priFinal : ecoFinal,
+        onlineEligible: true,
+        onlineDiscountApplied: discount,
+        thicknessSurcharge: 0,
+        bulkyReasons,
+        overReasons: [],
+        jumpReason: 'bulky_tier',
+        equivalentParcelDiff: diff > 0 ? diff : null,
+        tierWeightCapG: RATES.sperrgut.maxG,
+        weightHeadroomG: RATES.sperrgut.maxG - w
+      };
+    }
+
+    // 4. Standard PostPac Parcel (<= 100 x 60 x 60 cm, <= 30 kg)
+    const { tierId, rates } = standardParcelTierForWeight(w);
+    const ecoFinal = round2(rates.economy - discount);
+    const priFinal = round2(rates.priority - discount);
+
+    // Detect why an envelope-sized item jumped into PostPac parcel
+    let jumpReason = null;
+    if (fitsB4Footprint && w <= LIMITS.b4.weightMax && d3 > LIMITS.b4.thickMax + EPS) {
+      jumpReason = fitsB5Footprint && w <= LIMITS.b5.weightMidi ? 'b5_over_5cm' : 'b4_over_2cm';
+    } else if (fitsB4Footprint && w > LIMITS.b4.weightMax && d3 <= LIMITS.b4.thickMax + EPS) {
+      jumpReason = 'letter_over_1kg';
+    }
+
+    return {
+      input,
+      sortedDims: dims,
+      gurtmassCm,
+      productId: tierId,
+      category: 'parcel',
+      status: 'parcel',
+      economyBase: rates.economy,
+      priorityBase: rates.priority,
+      economyFinal: ecoFinal,
+      priorityFinal: priFinal,
+      selectedPrice: input.speed === 'priority' ? priFinal : ecoFinal,
+      onlineEligible: true,
+      onlineDiscountApplied: discount,
+      thicknessSurcharge: 0,
+      bulkyReasons: [],
+      overReasons: [],
+      jumpReason,
+      equivalentParcelDiff: null,
+      tierWeightCapG: rates.maxG,
+      weightHeadroomG: rates.maxG - w
+    };
+  }
+
+  return {
+    LIMITS,
+    RATES,
+    PRESETS,
+    normalizeInput,
+    evaluateShipment
+  };
+});
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'ch-post-paket.language';
+const stateKey = 'ch-post-paket.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const { LIMITS, PRESETS, normalizeInput, evaluateShipment } = SwissPostCalc;
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  lengthCm: 22,
+  widthCm: 16,
+  heightCm: 1.0,
+  weightG: 80,
+  weightUnit: 'g',
+  speed: 'economy',
+  onlineLabel: false,
+  irregular: false
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function normalizeState(raw) {
+  const norm = normalizeInput(raw);
+  const weightUnit = raw && raw.weightUnit === 'kg' ? 'kg' : 'g';
+  return { schemaVersion: 1, ...norm, weightUnit };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:ch-post-paket:v001:' + stateKey);
+    if (!raw) return normalizeState(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeState(DEFAULT_STATE);
+    return normalizeState(parsed);
+  } catch {
+    return normalizeState(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ch-post-paket:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ch-post-paket:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatCHF(val) {
+  if (val === null || val === undefined) return '—';
+  return 'CHF ' + val.toFixed(2);
+}
+
+function formatWeight(grams) {
+  if (grams >= 1000) return (grams / 1000).toFixed(grams % 1000 === 0 ? 1 : 2) + ' kg';
+  return Math.round(grams) + ' g';
+}
+
+function buildReasonText(res, t) {
+  let msg = '';
+  if (res.productId === 'standard_b5') msg = t.reason_b5_fit;
+  else if (res.productId === 'midi_b5') msg = t.reason_midi_fit;
+  else if (res.productId === 'gross_b4') msg = t.reason_b4_fit;
+  else if (res.category === 'letter_surcharge') msg = t.reason_b5_thickness;
+  else if (res.category === 'over_limit') {
+    const parts = res.overReasons.map(k => t['reason_' + k] || k);
+    return t.reason_over_prefix + parts.join(' · ') + '.';
+  } else if (res.category === 'bulky') {
+    const parts = res.bulkyReasons.map(k => t['reason_' + k] || k);
+    msg = t.reason_bulky_prefix + parts.join(' + ');
+    if (res.equivalentParcelDiff !== null) {
+      const tierTag = res.input.weightG <= 2000 ? '2 kg' : res.input.weightG <= 10000 ? '10 kg' : '30 kg';
+      msg += t.reason_bulky_extra.replace('{diff}', res.equivalentParcelDiff.toFixed(2)).replace('{tier}', tierTag);
+    } else {
+      msg += '.';
+    }
+  } else {
+    if (res.jumpReason && t['reason_' + res.jumpReason]) msg = t['reason_' + res.jumpReason];
+    else msg = t.reason_parcel_fit;
+  }
+  if (res.onlineEligible && res.onlineDiscountApplied > 0) {
+    msg += t.reason_online_saved;
+  }
+  return msg;
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderGauge(res, t) {
+  const svg = el('sizeSvg');
+  if (!svg) return;
+  const W = 640;
+  const [d1, d2, d3] = res.sortedDims;
+
+  // Pick visual reference frame based on current tier
+  let refL = LIMITS.parcel.length;
+  let refW = LIMITS.parcel.width;
+  let refH = LIMITS.parcel.height;
+  let refTitle = 'PostPac max (100 × 60 × 60 cm)';
+  if (res.category === 'letter' || res.category === 'letter_surcharge') {
+    const isB4 = res.productId === 'gross_b4';
+    refL = isB4 ? LIMITS.b4.length : LIMITS.b5.length;
+    refW = isB4 ? LIMITS.b4.width : LIMITS.b5.width;
+    refH = res.category === 'letter_surcharge' ? LIMITS.b5.thickMax : LIMITS.b5.thickStd;
+    refTitle = isB4 ? 'B4 max (35.3 × 25 × 2 cm)' : `B5 max (25 × 17.6 × ${refH} cm)`;
+  } else if (res.category === 'bulky' || res.category === 'over_limit') {
+    refL = LIMITS.sperrgut.length;
+    refW = 100;
+    refH = 60;
+    refTitle = 'Sperrgut max (250 cm · Gurt 400 cm)';
+  }
+
+  const nodes = [];
+
+  // Left half: footprint box comparison (L x W scaled into 220x120 box)
+  const boxX = 24;
+  const boxY = 28;
+  const maxBoxW = 230;
+  const maxBoxH = 116;
+  const scale = Math.min(maxBoxW / Math.max(refL, d1), maxBoxH / Math.max(refW, d2));
+
+  const rw = Math.max(12, refL * scale);
+  const rh = Math.max(12, refW * scale);
+  const pw = Math.max(6, d1 * scale);
+  const ph = Math.max(6, d2 * scale);
+
+  nodes.push(svgEl('text', {
+    x: boxX, y: 18, fill: '#555c60', 'font-size': 11, 'font-weight': 600
+  }, refTitle));
+
+  nodes.push(svgEl('rect', {
+    x: boxX, y: boxY, width: rw.toFixed(1), height: rh.toFixed(1),
+    rx: 4, fill: '#fffef9', stroke: '#b8b5a6', 'stroke-width': 1.4, 'stroke-dasharray': '4 3'
+  }));
+
+  const overFoot = d1 > refL + 1e-6 || d2 > refW + 1e-6;
+  nodes.push(svgEl('rect', {
+    x: boxX, y: boxY, width: pw.toFixed(1), height: ph.toFixed(1),
+    rx: 3,
+    fill: overFoot ? '#b82925' : '#2c4239',
+    'fill-opacity': overFoot ? 0.18 : 0.22,
+    stroke: overFoot ? '#b82925' : '#2c4239',
+    'stroke-width': 2
+  }));
+
+  // Right half: 3 axis threshold bars (Longest, Second, Thickness)
+  const barX = 290;
+  const barW = 326;
+  const axes = [
+    { label: 'L (≤' + refL + ')', val: d1, cap: refL, y: 40 },
+    { label: 'W (≤' + refW + ')', val: d2, cap: refW, y: 82 },
+    { label: 'H (≤' + refH + ')', val: d3, cap: refH, y: 124 }
+  ];
+
+  for (const ax of axes) {
+    const ratio = Math.min(1, ax.val / ax.cap);
+    const over = ax.val > ax.cap + 1e-6;
+    nodes.push(svgEl('text', {
+      x: barX, y: ax.y - 6, fill: '#555c60', 'font-size': 11, 'font-weight': 600
+    }, ax.label));
+    nodes.push(svgEl('text', {
+      x: barX + barW, y: ax.y - 6, 'text-anchor': 'end',
+      fill: over ? '#b82925' : '#222629', 'font-size': 11, 'font-weight': 700
+    }, ax.val.toFixed(1) + ' cm'));
+    nodes.push(svgEl('rect', {
+      x: barX, y: ax.y, width: barW, height: 10, rx: 5, fill: '#e5e2d7'
+    }));
+    nodes.push(svgEl('rect', {
+      x: barX, y: ax.y, width: Math.max(4, ratio * barW).toFixed(1), height: 10, rx: 5,
+      fill: over ? '#b82925' : '#2c4239'
+    }));
+  }
+
+  svg.setAttribute('aria-label', `${t.gaugeTitle}: ${d1.toFixed(1)} × ${d2.toFixed(1)} × ${d3.toFixed(1)} cm`);
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const res = evaluateShipment(state);
+
+  el('productName').textContent = t['prod_' + res.productId];
+  const pill = el('statusPill');
+  pill.dataset.status = res.status;
+  pill.textContent = t['status_' + res.status];
+
+  const isLetter = res.category === 'letter' || res.category === 'letter_surcharge';
+  el('ecoTitle').textContent = isLetter ? t.ecoLabelLetter : t.ecoLabelParcel;
+  el('priTitle').textContent = isLetter ? t.priLabelLetter : t.priLabelParcel;
+  el('ecoMeta').textContent = res.category === 'bulky' ? t.ecoSpeedBulky : t.ecoSpeed;
+  el('priMeta').textContent = res.category === 'bulky' ? t.priSpeedBulky : t.priSpeed;
+
+  el('ecoPrice').textContent = res.economyFinal === null ? t.unavailableRate : formatCHF(res.economyFinal);
+  el('priPrice').textContent = res.priorityFinal === null ? t.unavailableRate : formatCHF(res.priorityFinal);
+
+  el('speedEco').setAttribute('aria-pressed', String(state.speed === 'economy'));
+  el('speedPri').setAttribute('aria-pressed', String(state.speed === 'priority'));
+
+  el('reasonLine').textContent = buildReasonText(res, t);
+
+  // Sync inputs if not actively focused
+  if (document.activeElement !== el('lenInput')) el('lenInput').value = String(state.lengthCm);
+  if (document.activeElement !== el('widInput')) el('widInput').value = String(state.widthCm);
+  if (document.activeElement !== el('heiInput')) el('heiInput').value = String(state.heightCm);
+  if (document.activeElement !== el('weightInput')) {
+    el('weightInput').value = state.weightUnit === 'kg'
+      ? String(Number((state.weightG / 1000).toFixed(3)))
+      : String(state.weightG);
+  }
+  el('weightInput').step = state.weightUnit === 'kg' ? '0.1' : '10';
+  el('weightInput').min = state.weightUnit === 'kg' ? '0.01' : '1';
+  el('weightInput').max = state.weightUnit === 'kg' ? '100' : '100000';
+
+  el('unitG').setAttribute('aria-pressed', String(state.weightUnit === 'g'));
+  el('unitKg').setAttribute('aria-pressed', String(state.weightUnit === 'kg'));
+
+  const onlineBtn = el('onlineToggle');
+  onlineBtn.setAttribute('aria-pressed', String(state.onlineLabel));
+  onlineBtn.disabled = isLetter || res.category === 'over_limit';
+  el('irregularToggle').setAttribute('aria-pressed', String(state.irregular));
+
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    const p = PRESETS[btn.dataset.preset];
+    const active = p &&
+      Math.abs(state.lengthCm - p.lengthCm) < 0.05 &&
+      Math.abs(state.widthCm - p.widthCm) < 0.05 &&
+      Math.abs(state.heightCm - p.heightCm) < 0.05 &&
+      Math.abs(state.weightG - p.weightG) <= 1 &&
+      state.irregular === p.irregular;
+    btn.setAttribute('aria-pressed', String(Boolean(active)));
+  }
+
+  const [d1, d2, d3] = res.sortedDims;
+  el('sortedDimsText').textContent = `${d1.toFixed(1)} × ${d2.toFixed(1)} × ${d3.toFixed(1)} cm`;
+  el('gurtmassVal').textContent = `${res.gurtmassCm.toFixed(1)} / 400 cm`;
+  el('headroomVal').textContent = res.weightHeadroomG >= 0
+    ? formatWeight(res.weightHeadroomG)
+    : '−' + formatWeight(-res.weightHeadroomG);
+  el('tierCapVal').textContent = formatWeight(res.tierWeightCapG);
+
+  renderGauge(res, t);
+  saveState();
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ch-post-paket', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ch-post-paket:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:ch-post-paket:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+// Speed selector
+el('speedEco').onclick = () => { state = normalizeState({ ...state, speed: 'economy' }); render(); };
+el('speedPri').onclick = () => { state = normalizeState({ ...state, speed: 'priority' }); render(); };
+
+// Presets
+for (const btn of document.querySelectorAll('.preset-btn')) {
+  btn.onclick = () => {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    const weightUnit = p.weightG >= 1000 ? 'kg' : 'g';
+    state = normalizeState({ ...state, ...p, weightUnit });
+    render();
+  };
+}
+
+// Dimension inputs & steppers
+function stepDim(field, delta) {
+  state = normalizeState({ ...state, [field]: Number(state[field]) + delta });
+  render();
+}
+
+el('lenDown').onclick = () => stepDim('lengthCm', -1);
+el('lenUp').onclick = () => stepDim('lengthCm', 1);
+el('widDown').onclick = () => stepDim('widthCm', -1);
+el('widUp').onclick = () => stepDim('widthCm', 1);
+el('heiDown').onclick = () => stepDim('heightCm', -0.5);
+el('heiUp').onclick = () => stepDim('heightCm', 0.5);
+
+for (const [id, field] of [['lenInput', 'lengthCm'], ['widInput', 'widthCm'], ['heiInput', 'heightCm']]) {
+  el(id).oninput = e => {
+    const val = Number(e.target.value);
+    if (Number.isFinite(val) && val > 0) {
+      state = normalizeState({ ...state, [field]: val });
+      render();
+    }
+  };
+  el(id).onblur = () => render();
+}
+
+// Weight unit & input & steppers
+el('unitG').onclick = () => { state = normalizeState({ ...state, weightUnit: 'g' }); render(); };
+el('unitKg').onclick = () => { state = normalizeState({ ...state, weightUnit: 'kg' }); render(); };
+
+function stepWeight(sign) {
+  const delta = state.weightUnit === 'kg' ? sign * 500 : sign * 50;
+  state = normalizeState({ ...state, weightG: state.weightG + delta });
+  render();
+}
+el('weightDown').onclick = () => stepWeight(-1);
+el('weightUp').onclick = () => stepWeight(1);
+
+el('weightInput').oninput = e => {
+  const raw = Number(e.target.value);
+  if (Number.isFinite(raw) && raw > 0) {
+    const grams = state.weightUnit === 'kg' ? raw * 1000 : raw;
+    state = normalizeState({ ...state, weightG: grams });
+    render();
+  }
+};
+el('weightInput').onblur = () => render();
+
+// Toggles
+el('onlineToggle').onclick = () => {
+  state = normalizeState({ ...state, onlineLabel: !state.onlineLabel });
+  render();
+};
+el('irregularToggle').onclick = () => {
+  state = normalizeState({ ...state, irregular: !state.irregular });
+  render();
+};
+
+// Copy summary
+async function copyTextWithFallback(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateShipment(state);
+  const [d1, d2, d3] = res.sortedDims;
+  const line = [
+    `${t.appTitle} (${t.regionBadge})`,
+    `${t['prod_' + res.productId]} · ${d1.toFixed(1)}×${d2.toFixed(1)}×${d3.toFixed(1)} cm · ${formatWeight(res.input.weightG)}`,
+    `Economy/B-Post: ${formatCHF(res.economyFinal)} | Priority/A-Post: ${formatCHF(res.priorityFinal)}`
+  ].join('\n');
+  const ok = await copyTextWithFallback(line);
+  showToast(ok ? t.copied : t.shareFailed);
+};
+
+// Reset + Undo
+el('resetBtn').onclick = () => {
+  const t = messages[currentLang()];
+  lastUndoSnapshot = { ...state };
+  state = normalizeState(DEFAULT_STATE);
+  render();
+  showToast(t.resetDone, { canUndo: true, durationMs: 4200 });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeState(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+  render();
+};
+
+// Share button inside Help dialog (R053 personal utility tool)
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyTextWithFallback(summary);
+    showToast(ok ? t.shareCopied : t.shareFailed);
+  };
+}
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ch-post-paket-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
